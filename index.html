@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teste de Conexão - Apps Script</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .card {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        h1 { color: #1e3a8a; }
+        input {
+            width: 100%;
+            padding: 12px;
+            margin: 10px 0;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            font-size: 16px;
+        }
+        button {
+            background: #3b82f6;
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 5px;
+        }
+        button:hover { background: #2563eb; }
+        .result {
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 5px;
+            font-family: monospace;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+        .success { background: #d1fae5; color: #065f46; border: 2px solid #10b981; }
+        .error { background: #fee2e2; color: #991b1b; border: 2px solid #ef4444; }
+        .info { background: #dbeafe; color: #1e3a8a; border: 2px solid #3b82f6; }
+        .loading { background: #fef3c7; color: #92400e; border: 2px solid #f59e0b; }
+        .step { margin: 15px 0; padding: 10px; background: #f8f8f8; border-left: 4px solid #3b82f6; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h1>🔧 Teste de Conexão - Apps Script</h1>
+        <p>Use esta página para testar se sua URL do Google Apps Script está funcionando corretamente.</p>
+        
+        <div class="step">
+            <strong>📋 Passo 1:</strong> Cole a URL do seu Apps Script abaixo
+        </div>
+        
+        <input type="text" id="urlInput" placeholder="https://script.google.com/macros/s/AKfycby.../exec">
+        
+        <div style="margin: 20px 0;">
+            <button onclick="testGET()">🧪 Testar GET (Básico)</button>
+            <button onclick="testPOST()">📤 Testar POST (Registro)</button>
+            <button onclick="testOnline()">🌍 Testar Online Count</button>
+            <button onclick="testLeaderboard()">🏆 Testar Leaderboard</button>
+        </div>
+        
+        <div id="results"></div>
+    </div>
+
+    <div class="card">
+        <h2>📊 Diagnóstico Automático</h2>
+        <button onclick="runFullDiagnostic()">🔍 Executar Diagnóstico Completo</button>
+        <div id="diagnostic"></div>
+    </div>
+
+    <div class="card">
+        <h2>💡 Instruções</h2>
+        <ol>
+            <li>Cole a URL do seu Google Apps Script no campo acima</li>
+            <li>Clique em "Testar GET" para verificar se a URL responde</li>
+            <li>Se funcionar, clique nos outros botões para testar cada função</li>
+            <li>Observe os resultados abaixo - verde = sucesso, vermelho = erro</li>
+            <li>Se todos os testes passarem, sua integração está funcionando!</li>
+        </ol>
+    </div>
+
+    <script>
+        function getURL() {
+            const url = document.getElementById('urlInput').value.trim();
+            if (!url) {
+                showResult('❌ Por favor, cole a URL do Apps Script primeiro!', 'error');
+                return null;
+            }
+            return url;
+        }
+
+        function showResult(message, type = 'info') {
+            const results = document.getElementById('results');
+            const div = document.createElement('div');
+            div.className = 'result ' + type;
+            div.textContent = message;
+            results.insertBefore(div, results.firstChild);
+            return div;
+        }
+
+        async function testGET() {
+            const url = getURL();
+            if (!url) return;
+
+            const resultDiv = showResult('⏳ Testando conexão GET...', 'loading');
+
+            try {
+                const response = await fetch(url);
+                const data = await response.json();
+                
+                resultDiv.className = 'result success';
+                resultDiv.textContent = '✅ SUCESSO - GET funcionando!\n\n' + 
+                    'Resposta recebida:\n' + JSON.stringify(data, null, 2);
+
+                console.log('✅ GET Response:', data);
+            } catch (error) {
+                resultDiv.className = 'result error';
+                resultDiv.textContent = '❌ ERRO no GET:\n\n' + error.message + 
+                    '\n\n⚠️ Verifique:\n' +
+                    '1. A URL está correta?\n' +
+                    '2. O Apps Script está implantado como Web App?\n' +
+                    '3. Permissões: "Qualquer pessoa"?';
+                
+                console.error('❌ GET Error:', error);
+            }
+        }
+
+        async function testPOST() {
+            const url = getURL();
+            if (!url) return;
+
+            const resultDiv = showResult('⏳ Testando POST - Registro de jogador...', 'loading');
+
+            try {
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        action: 'registerPlayer',
+                        nome: 'Teste Conexão',
+                        cidade: 'Cidade Teste',
+                        estado: 'TT',
+                        email: 'teste@conexao.com',
+                        timestamp: new Date().toISOString()
+                    })
+                });
+
+                const data = await response.json();
+                
+                if (data.success) {
+                    resultDiv.className = 'result success';
+                    resultDiv.textContent = '✅ SUCESSO - POST funcionando!\n\n' +
+                        'Jogador registrado:\n' +
+                        'Player ID: ' + data.playerId + '\n' +
+                        'Mensagem: ' + data.message + '\n\n' +
+                        'Resposta completa:\n' + JSON.stringify(data, null, 2);
+                } else {
+                    resultDiv.className = 'result error';
+                    resultDiv.textContent = '⚠️ POST respondeu mas com erro:\n\n' + 
+                        JSON.stringify(data, null, 2);
+                }
+
+                console.log('📤 POST Response:', data);
+            } catch (error) {
+                resultDiv.className = 'result error';
+                resultDiv.textContent = '❌ ERRO no POST:\n\n' + error.message;
+                console.error('❌ POST Error:', error);
+            }
+        }
+
+        async function testOnline() {
+            const url = getURL();
+            if (!url) return;
+
+            const resultDiv = showResult('⏳ Testando contador de jogadores online...', 'loading');
+
+            try {
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        action: 'getOnlineCount',
+                        timestamp: new Date().toISOString()
+                    })
+                });
+
+                const data = await response.json();
+                
+                if (data.success) {
+                    resultDiv.className = 'result success';
+                    resultDiv.textContent = '✅ CONTADOR ONLINE funcionando!\n\n' +
+                        'Jogadores online: ' + data.onlineCount + '\n\n' +
+                        'Resposta completa:\n' + JSON.stringify(data, null, 2);
+                } else {
+                    resultDiv.className = 'result error';
+                    resultDiv.textContent = '⚠️ Erro:\n\n' + JSON.stringify(data, null, 2);
+                }
+
+                console.log('🌍 Online Count:', data);
+            } catch (error) {
+                resultDiv.className = 'result error';
+                resultDiv.textContent = '❌ ERRO:\n\n' + error.message;
+                console.error('❌ Error:', error);
+            }
+        }
+
+        async function testLeaderboard() {
+            const url = getURL();
+            if (!url) return;
+
+            const resultDiv = showResult('⏳ Testando leaderboard...', 'loading');
+
+            try {
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        action: 'getLeaderboard',
+                        level: 0,
+                        limit: 10,
+                        timestamp: new Date().toISOString()
+                    })
+                });
+
+                const data = await response.json();
+                
+                if (data.success) {
+                    resultDiv.className = 'result success';
+                    resultDiv.textContent = '✅ LEADERBOARD funcionando!\n\n' +
+                        'Total de registros: ' + (data.leaderboard ? data.leaderboard.length : 0) + '\n\n' +
+                        'Resposta completa:\n' + JSON.stringify(data, null, 2);
+                } else {
+                    resultDiv.className = 'result error';
+                    resultDiv.textContent = '⚠️ Erro:\n\n' + JSON.stringify(data, null, 2);
+                }
+
+                console.log('🏆 Leaderboard:', data);
+            } catch (error) {
+                resultDiv.className = 'result error';
+                resultDiv.textContent = '❌ ERRO:\n\n' + error.message;
+                console.error('❌ Error:', error);
+            }
+        }
+
+        async function runFullDiagnostic() {
+            const diagnostic = document.getElementById('diagnostic');
+            diagnostic.innerHTML = '<div class="result loading">🔍 Executando diagnóstico completo...</div>';
+
+            const url = getURL();
+            if (!url) {
+                diagnostic.innerHTML = '<div class="result error">❌ URL não configurada</div>';
+                return;
+            }
+
+            let report = '📋 RELATÓRIO DE DIAGNÓSTICO\n';
+            report += '═══════════════════════════\n\n';
+            report += '🔗 URL testada:\n' + url + '\n\n';
+
+            // Teste 1: Formato da URL
+            report += '1️⃣ Formato da URL: ';
+            if (url.includes('script.google.com') && url.includes('/exec')) {
+                report += '✅ OK\n';
+            } else {
+                report += '❌ INVÁLIDA - deve conter "script.google.com" e terminar com "/exec"\n';
+            }
+
+            // Teste 2: Conexão GET
+            report += '\n2️⃣ Teste GET: ';
+            try {
+                const getResponse = await fetch(url);
+                const getData = await getResponse.json();
+                if (getData.success) {
+                    report += '✅ OK - API respondendo\n';
+                } else {
+                    report += '⚠️ Responde mas sem success: ' + JSON.stringify(getData) + '\n';
+                }
+            } catch (error) {
+                report += '❌ FALHOU - ' + error.message + '\n';
+            }
+
+            // Teste 3: Conexão POST
+            report += '\n3️⃣ Teste POST: ';
+            try {
+                const postResponse = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        action: 'getOnlineCount',
+                        timestamp: new Date().toISOString()
+                    })
+                });
+                const postData = await postResponse.json();
+                if (postData.success) {
+                    report += '✅ OK - POST funcionando\n';
+                } else {
+                    report += '⚠️ Responde mas com erro\n';
+                }
+            } catch (error) {
+                report += '❌ FALHOU - ' + error.message + '\n';
+            }
+
+            // Conclusão
+            report += '\n═══════════════════════════\n';
+            report += '📊 CONCLUSÃO:\n\n';
+
+            if (report.includes('❌')) {
+                report += '❌ ATENÇÃO: Há problemas na conexão!\n\n';
+                report += 'Próximos passos:\n';
+                report += '1. Verifique se executou setupCompleto() no Apps Script\n';
+                report += '2. Crie uma NOVA implantação (não atualize)\n';
+                report += '3. Configure "Quem tem acesso: Qualquer pessoa"\n';
+                report += '4. Copie a URL COMPLETA da nova implantação\n';
+                report += '5. Cole aqui e teste novamente\n';
+            } else {
+                report += '✅ TUDO FUNCIONANDO PERFEITAMENTE!\n\n';
+                report += 'Sua integração está OK!\n';
+                report += 'Agora você pode usar o jogo normalmente.\n';
+            }
+
+            diagnostic.innerHTML = '<div class="result ' + (report.includes('❌') ? 'error' : 'success') + '">' + 
+                report + '</div>';
+        }
+
+        // Auto-preencher URL se houver no localStorage
+        window.onload = function() {
+            const savedURL = localStorage.getItem('apps_script_url');
+            if (savedURL) {
+                document.getElementById('urlInput').value = savedURL;
+            }
+
+            // Salvar URL quando mudar
+            document.getElementById('urlInput').addEventListener('change', function() {
+                localStorage.setItem('apps_script_url', this.value);
+            });
+        };
+    </script>
+</body>
+</html>
